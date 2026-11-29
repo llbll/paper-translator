@@ -16,3 +16,5 @@ Thumbs.db
 
 # 会话内部文件
 .zcode/
+build/
+dist/
