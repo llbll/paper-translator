@@ -87,6 +87,26 @@ python cli.py file paper.pdf            # PDF → 单语 + 双语 PDF
 python cli.py file source.zip --mock    # mock 模式自检流水线（不消耗 token）
 ```
 
+## 🪟 Windows 一键软件（免 Python）
+
+不想装 Python？用 PyInstaller 打包成独立软件（Tectonic 编译器、PDF.js、全部依赖内置）：
+
+```bash
+python scripts/build_windows.py         # 输出 dist/PaperTranslator-win64.zip
+```
+
+- 解压后双击 **`PaperTranslator.exe`**：托盘常驻 + 自动打开浏览器，数据保存在 `%LOCALAPPDATA%\PaperTranslator`
+- 打包模式同样支持 `PAPER_API_KEY` 等环境变量，托盘菜单可退出
+- 首次运行可能触发 Windows Defender 提示（未签名 exe），选择「仍要运行」即可
+
+## 🧩 浏览器插件（arXiv 一键翻译）
+
+`extension/` 目录附带 Chrome/Edge 扩展：在 arXiv 论文页（摘要页 / PDF 页）右下角注入「🌐 中文全文翻译」按钮，一键提交到本地服务并自动打开对照预览页；工具栏弹窗支持任意链接快速提交。
+
+安装：扩展管理页（`chrome://extensions`）→ 开发者模式 → 「加载已解压的扩展程序」→ 选择 `extension` 文件夹。详见 [`extension/安装说明.md`](extension/安装说明.md)。
+
+> 插件是本地服务的快捷入口，翻译仍由本地 Paper Translator 完成。
+
 ## ⚙️ 配置
 
 配置持久化在 `config.json`（网页设置页写入），**该文件已列入 `.gitignore`，不会被提交**。
