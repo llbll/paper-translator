@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>论文翻译工具</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="logo">📖 论文翻译工具</div>
+  <nav>
+    <button class="nav-btn active" data-view="home">翻译</button>
+    <button class="nav-btn" data-view="tasks">任务</button>
+    <button class="nav-btn" data-view="settings">设置</button>
+  </nav>
+</header>
+
+<!-- ============ 翻译页 ============ -->
+<main id="view-home" class="view">
+  <div class="cards">
+    <section class="card">
+      <h2>arXiv 论文翻译</h2>
+      <p class="hint">基于 LaTeX 源码逐段翻译，精准保留公式、图表与引用，编译生成中文 PDF</p>
+      <div class="input-row">
+        <input id="arxiv-input" type="text"
+               placeholder="粘贴 arXiv 链接或 ID，例如 2410.04924 或 https://arxiv.org/abs/2410.04924">
+        <button id="arxiv-go" class="primary">翻译</button>
+      </div>
+      <p class="hint2">翻译完成后自动打开对照预览页（原文 / 译文 / 中英文）</p>
+    </section>
+
+    <section class="card">
+      <h2>文件翻译</h2>
+      <p class="hint">PDF → 保留排版输出 单语译文 + 双语对照；LaTeX 压缩包 → 源码级翻译</p>
+      <div id="drop" class="drop">
+        <p><b>点击选择或拖拽文件到此处</b></p>
+        <p class="hint2">支持 .pdf / .zip / .tar.gz / .tex</p>
+        <input id="file-input" type="file" accept=".pdf,.zip,.tar,.gz,.tgz,.tex" hidden>
+      </div>
+      <div id="file-selected" class="file-selected" hidden>
+        <span id="file-name"></span>
+        <button id="file-go" class="primary">开始翻译</button>
+        <button id="file-clear" class="ghost">取消</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="recent">
+    <h3>最近任务</h3>
+    <div id="recent-list"></div>
+  </section>
+</main>
+
+<!-- ============ 任务页 ============ -->
+<main id="view-tasks" class="view" hidden>
+  <h2>全部任务</h2>
+  <div id="task-list"></div>
+</main>
+
+<!-- ============ 设置页 ============ -->
+<main id="view-settings" class="view" hidden>
+  <div class="card narrow">
+    <h2>翻译引擎设置</h2>
+
+    <label>接口协议</label>
+    <div class="proto-row" id="cfg-protocol">
+      <button type="button" data-proto="openai" class="proto active">OpenAI 兼容</button>
+      <button type="button" data-proto="openai_responses" class="proto">OpenAI Responses</button>
+      <button type="button" data-proto="anthropic" class="proto">Anthropic 兼容</button>
+    </div>
+
+    <label>API Base URL</label>
+    <input id="cfg-base-url" type="text">
+    <p class="hint2" id="proto-hint">地址需含 API 前缀，如 https://aihub.top/v1（Anthropic 协议自动补 /v1/messages）</p>
+
+    <label>API Key</label>
+    <input id="cfg-api-key" type="password" placeholder="sk-...">
+    <p class="hint2" id="key-status"></p>
+
+    <label>模型 <button id="cfg-fetch-models" class="mini" type="button">⟳ 获取模型列表</button></label>
+    <select id="cfg-model"></select>
+    <p class="hint2" id="model-hint">填写 Key 后点上方按钮自动获取可用模型</p>
+
+    <label>请求并发数</label>
+    <input id="cfg-concurrency" type="number" min="1" max="16" value="6">
+
+    <div class="btn-row">
+      <button id="cfg-save" class="primary">保存设置</button>
+      <button id="cfg-test" class="ghost">测试连接</button>
+    </div>
+    <p id="cfg-test-result" class="hint2"></p>
+
+    <div class="env-status">
+      <p id="env-tectonic"></p>
+    </div>
+  </div>
+</main>
+
+<div id="toast" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

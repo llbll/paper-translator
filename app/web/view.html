@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>对照预览</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/view.css">
+</head>
+<body>
+<header class="view-header">
+  <div class="vh-left">
+    <a href="/" class="back" title="返回">←</a>
+    <div class="mode-tabs" id="mode-tabs" hidden>
+      <button class="mode-btn" data-mode="orig">原文</button>
+      <button class="mode-btn" data-mode="zh">译文</button>
+      <button class="mode-btn" data-mode="dual">中英文</button>
+    </div>
+    <button id="sync-btn" class="sync-btn on" title="同步滚动开关">⟳</button>
+    <button id="align-btn" class="sync-btn" title="以译文当前位置为准，对齐英文页面" hidden>⇇ 对齐</button>
+    <span class="zoom-group">
+      <button id="zoom-out" title="缩小">−</button>
+      <span id="zoom-label">100%</span>
+      <button id="zoom-in" title="放大">＋</button>
+      <button id="zoom-fit" title="适配宽度">适宽</button>
+    </span>
+  </div>
+  <span id="doc-title" class="doc-title"></span>
+  <div class="vh-right" id="extra-links"></div>
+</header>
+
+<main class="viewer">
+  <p id="load-status" class="load-status">正在获取任务信息…</p>
+  <div id="panel-zh" class="reader-pane" hidden><div class="pages"></div></div>
+  <div id="panel-orig" class="reader-pane" hidden><div class="pages"></div></div>
+  <div id="panel-dual" class="dual-wrap" hidden>
+    <div class="reader-pane half"><div class="pages"></div></div>
+    <div class="splitter"></div>
+    <div class="reader-pane half"><div class="pages"></div></div>
+  </div>
+</main>
+
+<div id="toast" hidden></div>
+<script type="module" src="/view.js"></script>
+</body>
+</html>

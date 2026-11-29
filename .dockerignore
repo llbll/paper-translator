@@ -1,0 +1,8 @@
+# 依赖与构建产物排除（PDF.js 与运行时代码仍会包含）
+.git
+.cache
+output
+vendor
+__pycache__
+*.pyc
+config.json

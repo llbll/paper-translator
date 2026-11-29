@@ -1,0 +1,18 @@
+# 敏感信息：绝不提交
+config.json
+
+# 运行产物与缓存
+.cache/
+output/
+__pycache__/
+*.pyc
+
+# 平台二进制（setup_tectonic.py 按平台下载）
+vendor/
+
+# 系统
+Thumbs.db
+.DS_Store
+
+# 会话内部文件
+.zcode/
