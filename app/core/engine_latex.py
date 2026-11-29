@@ -25,11 +25,12 @@ from . import arxiv as arxiv_mod
 from . import config as config_mod
 from . import tasks
 from . import tex_parser
+from .engine_pdf import resolve_tectonic
 from .translator import Translator
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 IS_WINDOWS = os.name == "nt"
-TECTONIC = ROOT / "vendor" / "bin" / ("tectonic.exe" if IS_WINDOWS else "tectonic")
+TECTONIC = resolve_tectonic()
 
 CTEX_LINE = (
     "\\usepackage[UTF8, fontset=windows]{ctex}"

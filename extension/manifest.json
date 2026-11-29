@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "论文翻译助手（Paper Translator）",
+  "version": "1.0.0",
+  "description": "在 arXiv 页面一键将论文送入本地 Paper Translator，翻译完成后自动打开中英对照预览。需要本地运行 Paper Translator 服务。",
+  "permissions": [],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://arxiv.org/*", "http://arxiv.org/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "论文翻译助手",
+    "default_popup": "popup.html"
+  }
+}

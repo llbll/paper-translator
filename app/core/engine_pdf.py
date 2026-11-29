@@ -22,8 +22,27 @@ from . import tasks
 ROOT = Path(__file__).resolve().parent.parent.parent
 WORKER = ROOT / "scripts" / "babeldoc_worker.py"
 
+# PyInstaller 打包模式：资源与编译器随包分发
+FROZEN = getattr(sys, "frozen", False)
+BUNDLE_DIR = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent if FROZEN else ROOT))
+
+if FROZEN:
+    # 打包模式：不再用脚本文件，改为 `软件本体 --babeldoc-worker <json>` 自路由
+    WORKER_CMD = lambda payload: [sys.executable, "--babeldoc-worker", payload]
+else:
+    WORKER_CMD = lambda payload: [sys.executable, str(WORKER), payload]
+
 # 单个 PDF 任务的总超时（秒）；babeldoc 内部已有分阶段超时，这里兜底
 WORKER_TIMEOUT = 1800
+
+
+def resolve_tectonic() -> Path:
+    """定位 Tectonic 编译器：打包模式取随包资源，源码模式取 vendor/bin。"""
+    if FROZEN:
+        p = BUNDLE_DIR / "vendor" / "bin" / "tectonic.exe"
+        if p.exists():
+            return p
+    return ROOT / "vendor" / "bin" / "tectonic.exe"
 
 
 def _translate_pdf_sync(
@@ -44,14 +63,14 @@ def _translate_pdf_sync(
 
     env = {**os.environ, "HF_ENDPOINT": os.environ.get("HF_ENDPOINT", "https://hf-mirror.com")}
     proc = subprocess.Popen(
-        [sys.executable, str(WORKER), json.dumps(payload, ensure_ascii=False)],
+        WORKER_CMD(json.dumps(payload, ensure_ascii=False)),
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
         encoding="utf-8",
         errors="replace",
         env=env,
-        cwd=str(ROOT),
+        cwd=str(BUNDLE_DIR if FROZEN else ROOT),
     )
 
     watchdog = threading.Timer(WORKER_TIMEOUT, proc.kill)

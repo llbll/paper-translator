@@ -3,10 +3,12 @@ from __future__ import annotations
 
 import asyncio
 import shutil
+import sys
 import uuid
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -17,11 +19,23 @@ from .core import tasks
 from .core import translator as translator_mod
 from .core.translator import Translator
 
-ROOT = Path(__file__).resolve().parent.parent  # app/ 的上一级 = 项目根目录
-UPLOAD_DIR = ROOT / ".cache" / "uploads"
+FROZEN = getattr(sys, "frozen", False)
+if FROZEN:
+    ROOT = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+else:
+    ROOT = Path(__file__).resolve().parent.parent  # app/ 的上一级 = 项目根目录
+UPLOAD_DIR = config_mod.DATA_DIR / ".cache" / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="论文翻译工具")
+
+# 浏览器插件 / 本地工具页跨域访问
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 # ---------------------------------------------------------------- 任务执行壳

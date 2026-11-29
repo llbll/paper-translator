@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<style>
+  body { width: 320px; margin: 0; font-family: "Microsoft YaHei", sans-serif; background: #f5f6f8; }
+  header { background: #1f2937; color: #fff; padding: 12px 16px; font-size: 14px; font-weight: 600; }
+  main { padding: 14px 16px 18px; }
+  label { display: block; font-size: 12px; color: #6b7280; margin-bottom: 6px; }
+  input {
+    width: 100%; box-sizing: border-box; padding: 9px 10px; font-size: 13px;
+    border: 1px solid #d1d5db; border-radius: 8px; outline: none;
+  }
+  input:focus { border-color: #2563eb; }
+  button {
+    width: 100%; margin-top: 10px; padding: 10px 0; font-size: 13px;
+    background: #2563eb; color: #fff; border: none; border-radius: 8px; cursor: pointer;
+  }
+  button:hover { background: #1d4ed8; }
+  button.ghost { background: #fff; color: #374151; border: 1px solid #d1d5db; }
+  button.ghost:hover { border-color: #2563eb; color: #2563eb; }
+  #status { font-size: 12px; color: #6b7280; margin-top: 10px; min-height: 16px; line-height: 1.5; }
+  .ok { color: #059669; } .err { color: #dc2626; }
+</style>
+</head>
+<body>
+<header>📖 论文翻译助手</header>
+<main>
+  <label>arXiv 链接或 ID</label>
+  <input id="src" placeholder="例如 2410.04924 或粘贴链接">
+  <button id="go">翻译并打开对照预览</button>
+  <button id="open-app" class="ghost">打开本地工具界面</button>
+  <p id="status"></p>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>
