@@ -89,6 +89,8 @@ python cli.py file source.zip --mock    # mock 模式自检流水线（不消耗
 
 ## 🪟 Windows 一键软件（免 Python）
 
+**直接下载**：[Releases 页](https://github.com/llbll/paper-translator/releases) → `PaperTranslator-win64.zip`（约 313MB），解压双击 `PaperTranslator.exe` 即可。
+
 不想装 Python？用 PyInstaller 打包成独立软件（Tectonic 编译器、PDF.js、全部依赖内置）：
 
 ```bash
