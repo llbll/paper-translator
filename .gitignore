@@ -18,3 +18,4 @@ Thumbs.db
 .zcode/
 build/
 dist/
+app/core/worker_stack.txt
