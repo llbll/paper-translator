@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# 提交前密钥扫描：命中即拒绝提交（防止 key 等敏感信息误入仓库）
+# 安装：python scripts/install_hooks.py   （或手动复制到 .git/hooks/pre-commit）
+set -e
+pattern='sk-[A-Za-z0-9_\-]{20,}|ms-[0-9a-f]{8}-[0-9a-f]{4}-|"api_key"[[:space:]]*:[[:space:]]*"sk-'
+
+# 暂存区中的新增/修改内容
+if git diff --cached -U0 | grep -E "^\+" | grep -Ev "^\+\+\+" | grep -Eq "$pattern"; then
+  echo "✗ 提交被拒绝：检测到疑似 API 密钥" >&2
+  echo "  请把密钥放到 config.json（已 gitignore）或环境变量，不要写进代码。" >&2
+  exit 1
+fi
+
+# 禁止跟踪 config.json
+if git diff --cached --name-only | grep -Eq "^config\.json$"; then
+  echo "✗ 提交被拒绝：config.json 含 API key，已被 .gitignore 排除，禁止跟踪" >&2
+  exit 1
+fi
+
+exit 0
