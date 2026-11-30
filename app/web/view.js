@@ -15,7 +15,6 @@ const state = {
 };
 
 let syncOn = true;
-let syncing = false;
 
 function toast(msg, ms = 2600) {
   const t = $("#toast");
@@ -110,12 +109,20 @@ class Reader {
     const pos = this.pageFraction();
     await this.layout();
     const slot = this.slots[Math.min(pos.i, this.slots.length - 1)];
-    if (slot) this.container.scrollTop = slot.offsetTop + pos.frac * slot.offsetHeight;
+    if (slot) this.scrollTo(slot.offsetTop + pos.frac * slot.offsetHeight);
   }
 
   goToPage(i) {
     const slot = this.slots[Math.min(i, this.slots.length) - 1];
-    if (slot) this.container.scrollTop = slot.offsetTop;
+    if (slot) this.scrollTo(slot.offsetTop);
+  }
+
+  // 程序化滚动：设置 scrollTop 并登记，使由此触发的 scroll 事件不被当作用户操作回传
+  scrollTo(top) {
+    if (Math.abs(this.container.scrollTop - top) < 2) return false;
+    markProgrammatic(this);
+    this.container.scrollTop = top;
+    return true;
   }
 
   pageFraction() {
@@ -132,13 +139,15 @@ class Reader {
   }
 
   // 把本面板滚动到与 src 面板对应的位置（map = src 页索引 → 本面板页索引）
+  // 返回是否真的滚动了（用于同步闭环判断，避免互相触发的死循环）
   alignFrom(src, map) {
     const { i, frac } = src.pageFraction();
     let j = i;
     if (map && map.length) j = map[Math.min(i, map.length - 1)];
     j = Math.min(Math.max(j, 0), this.slots.length - 1);
     const slot = this.slots[j];
-    if (slot) this.container.scrollTop = slot.offsetTop + frac * slot.offsetHeight;
+    if (!slot) return false;
+    return this.scrollTo(slot.offsetTop + frac * slot.offsetHeight);
   }
 }
 
@@ -220,15 +229,24 @@ async function ensureMapping() {
 }
 
 // ---------------- 同步滚动（映射页对齐 + 页内比例） ----------------
+// 程序化滚动引发的 scroll 事件标记：事件到达时若该面板正在被程序化滚动，直接忽略。
+// （不能用时序锁：scrollTop 赋值后 scroll 事件是异步派发的，rAF 解锁太早会漏过）
+const programmatic = new WeakMap(); // container → 剩余待忽略的 scroll 事件数
+
+function markProgrammatic(reader) {
+  programmatic.set(reader.container, (programmatic.get(reader.container) || 0) + 1);
+}
+
 function bindSync(srcReader, dstReader, getMap) {
   srcReader.container.addEventListener("scroll", () => {
-    if (!syncOn || syncing || !dstReader.doc || !srcReader.doc) return;
-    syncing = true;
-    try {
-      dstReader.alignFrom(srcReader, getMap());
-    } finally {
-      requestAnimationFrame(() => { syncing = false; });
+    // 本次 scroll 由程序对齐触发 → 不是用户操作，不回传
+    const pending = programmatic.get(srcReader.container) || 0;
+    if (pending > 0) {
+      programmatic.set(srcReader.container, pending - 1);
+      return;
     }
+    if (!syncOn || !dstReader.doc || !srcReader.doc) return;
+    if (dstReader.alignFrom(srcReader, getMap())) markProgrammatic(dstReader);
   }, { passive: true });
 }
 bindSync(readers.dualZh, readers.dualOrig, () => state.mapping?.zhToOrig);
@@ -248,7 +266,7 @@ $("#align-btn").addEventListener("click", async () => {
   let j = i;
   if (map && map.length) j = map[Math.min(i, map.length - 1)];
   const slot = readers.dualOrig.slots[Math.min(j, readers.dualOrig.slots.length - 1)];
-  if (slot) readers.dualOrig.container.scrollTop = slot.offsetTop + frac * slot.offsetHeight;
+  if (slot) readers.dualOrig.scrollTo(slot.offsetTop + frac * slot.offsetHeight);
   toast(`已对齐：译文第 ${i + 1} 页 ↔ 原文第 ${j + 1} 页`);
 });
 
