@@ -98,7 +98,9 @@ async def main() -> int:
             "section命令完整且参数被译": r"\section{引言}" in content,
             "abstract正文被译": "【This】" in content,
             "中文出现": re.search(r"[\u4e00-\u9fff]", content) is not None,
-            "ctex已注入": r"\usepackage[UTF8, fontset=windows]{ctex}" in content,
+            "原文件不含编译注入物（源码不动）": (
+                "ctex" not in content and "pt_compat" not in content
+            ),
             "author未译": r"\author{Jane Doe}" in content,
             "caption命令完整": r"\caption{" in content and "【caption】" not in content,
             "结构完整": "\\end{document}" in content and "\\begin{document}" in content,
