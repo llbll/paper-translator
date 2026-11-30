@@ -122,7 +122,20 @@ async def ai_fix(
         return None
     # 剥掉可能的 markdown 围栏
     reply = re.sub(r"^```(?:latex|tex)?\s*\n|\n```\s*$", "", reply).strip()
-    # 安全检查：不允许危险命令（写文件/执行系统命令）
+    # 安全检查：拒绝高风险补丁（写文件/执行系统命令/重定义核心命令）
     if re.search(r"\\(immediate\w*\s+)?(write18|input|include|openout|catcode)", reply):
+        return None
+    # 重定义 LaTeX 核心排版命令（\color/\textbf/\section…）风险极高：
+    # 会悄悄改变全文排版，且往往是在"绕"问题而非修根因。
+    # 只允许通过 \AddToHook{package/x/after} 定向覆盖某个包内的命令。
+    core_cmds = re.findall(
+        r"\\(?:renewcommand|RenewDocumentCommand|def|gdef|DeclareRobustCommand)\s*\\?"
+        r"(color|textbf|textit|section|subsection|caption|label|ref|cite|usepackage|documentclass)\b",
+        reply,
+    )
+    if core_cmds:
+        return None
+    # 补丁过长（>40 行）大概率是过度工程，拒绝
+    if reply.count("\n") > 40:
         return None
     return reply
