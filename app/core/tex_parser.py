@@ -418,8 +418,27 @@ def extract_placeholders(text: str) -> set[int]:
     return {int(m) for m in PLACEHOLDER_SCAN.findall(text)}
 
 
+# 以「\命令」结尾的占位符原文（如 \name、\method）——翻译后若紧跟 CJK 字符，
+# XeTeX 会把中文字符吞进宏名（ctex 把 CJK 的 catcode 设为字母），导致 Undefined control sequence
+_CMD_TAIL_RE = re.compile(r"\\[a-zA-Z]+\*?$")
+_CJK_RE = re.compile(r"[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]")
+
+
 def restore(text: str, placeholders: list[str]) -> str:
-    return PLACEHOLDER_SCAN.sub(lambda m: placeholders[int(m.group(1))], text)
+    """占位符回填。占位符原文以 \\命令 结尾且译文里紧跟 CJK 字符时，补 {} 隔开宏名。
+
+    例：译文 "\\name的整体流程" + ⟦N⟧→"\\name"  →  "\\name{}的整体流程"
+    （原文里 \\name 后面是空格/标点，不存在这个问题；是翻译引入的拼接边界）
+    """
+    def _sub(m: re.Match) -> str:
+        original = placeholders[int(m.group(1))]
+        if _CMD_TAIL_RE.search(original):
+            following = text[m.end(): m.end() + 1]
+            if following and _CJK_RE.match(following):
+                return original + "{}"
+        return original
+
+    return PLACEHOLDER_SCAN.sub(_sub, text)
 
 
 def validate_translation(translated: str, expected: set[int]) -> bool:

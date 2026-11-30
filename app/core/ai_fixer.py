@@ -22,7 +22,7 @@ AI_FIX_PROMPT = """你是一位 LaTeX 编译错误诊断专家，精通 XeLaTeX 
 ## 编译报错（截取关键部分）
 {errors}
 
-## 主文件导言区（前 {n_preamble} 行）
+## 主文件导言区（前 80 行）
 ```latex
 {preamble}
 ```
@@ -37,8 +37,8 @@ AI_FIX_PROMPT = """你是一位 LaTeX 编译错误诊断专家，精通 XeLaTeX 
 
 1. **只输出 LaTeX 代码**，不要任何解释、markdown 围栏或注释说明
 2. 补丁会在 `\\documentclass` 之前执行，此时：
-   - 可以用 `\\AddToHook{package/<pkg>/after}{...}` 在某个包加载后立即覆盖其命令（**优先用这个**，因为模板 .cls 里也可能加载该包）
-   - 可以用 `\\@namedef{ver@<pkg>.sty}{...}` 伪装某包已加载，使其变成空操作（需包在 `\\makeatletter...\\makeatother` 内）
+   - 可以用 `\\AddToHook{{package/<pkg>/after}}{{...}}` 在某个包加载后立即覆盖其命令（**优先用这个**，因为模板 .cls 里也可能加载该包）
+   - 可以用 `\\@namedef{{ver@<pkg>.sty}}{{...}}` 伪装某包已加载，使其变成空操作（需包在 `\\makeatletter...\\makeatother` 内）
    - 可以用 `\\providecommand` 提前定义缺失的命令
    - 不要用 `\\usepackage`（此时 documentclass 还没执行）；不要假设任何包已加载
 3. 只修复报错指出的问题，不要做无关改动；不要试图"改进"排版
@@ -46,12 +46,12 @@ AI_FIX_PROMPT = """你是一位 LaTeX 编译错误诊断专家，精通 XeLaTeX 
 5. 如果你认为该错误无法通过兼容层解决，只输出一行：`NOFIX`
 
 常见错误速查：
-- `Package microtype Error` / `DisableLigatures` → `\\AddToHook{package/microtype/after}{\\renewcommand*\\DisableLigatures[2][]{}}`
-- `Font shape ... undefined` / T1 编码 → `\\@namedef{ver@fontenc.sty}{...}` + fontspec 字体声明
-- `Cannot use XeTeXglyph with ...` → 该 Type1 字体不可用，`\\@namedef{ver@<pkg>.sty}{...}` 让字体包空操作
-- `Option clash for package X` → `\\PassOptionsToPackage{<opts>}{X}`
-- `\\pdfoutput` → `\\providecommand{\\pdfoutput}{}`
-- `Undefined control sequence \\xxx` 来自某 .sty → `\\providecommand{\\xxx}{}` 空操作
+- `Package microtype Error` / `DisableLigatures` → `\\AddToHook{{package/microtype/after}}{{\\renewcommand*\\DisableLigatures[2][]{{}}}}`
+- `Font shape ... undefined` / T1 编码 → `\\@namedef{{ver@fontenc.sty}}{{...}}` + fontspec 字体声明
+- `Cannot use XeTeXglyph with ...` → 该 Type1 字体不可用，`\\@namedef{{ver@<pkg>.sty}}{{...}}` 让字体包空操作
+- `Option clash for package X` → `\\PassOptionsToPackage{{<opts>}}{{X}}`
+- `\\pdfoutput` → `\\providecommand{{\\pdfoutput}}{{}}`
+- `Undefined control sequence \\xxx` 来自某 .sty → `\\providecommand{{\\xxx}}{{}}` 空操作
 """
 
 
@@ -105,7 +105,6 @@ async def ai_fix(
         return None
     prompt = AI_FIX_PROMPT.format(
         errors=errors,
-        n_preamble=80,
         preamble=_read_preamble(main_tex),
         cls_section=_read_cls_context(main_tex.parent, log_text),
         existing_stubs=existing_stubs.strip() or "(空)",

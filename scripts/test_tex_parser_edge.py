@@ -143,6 +143,21 @@ expected = extract_placeholders(orig)
 if not validate_translation(orig.replace("⟦", "[").replace("⟧", "]"), expected):
     failures.append("[校验器] 模糊占位符 [N] 未被接受")
 
+# 回填修复：占位符原文以 \命令 结尾、译文里紧跟 CJK → 自动补 {} 隔开宏名
+# （真实 bug：FAIR 模板 \name 的中文译文 "\name的整体流程" 被解析成宏名 "name的"）
+res = parse_tex(r"\textbf{Overall Pipeline of \name.}")
+blk = next(b for b in res.blocks if b.kind == "translate")
+zh = blk.text.replace("Overall Pipeline of", "").replace(".", "的整体流程。")
+r = restore(zh, res.placeholders)
+if r"\name{}的整体流程" not in r:
+    failures.append(f"[宏名+CJK] 未补 {{}}: {r!r}")
+# 反向：后面不是 CJK 时不应多加 {}
+res2 = parse_tex(r"see \name here")
+blk2 = next(b for b in res2.blocks if b.kind == "translate")
+r2 = restore(blk2.text, res2.placeholders)
+if r"\name{}" in r2:
+    failures.append(f"[宏名+CJK] 非 CJK 场景误加 {{}}: {r2!r}")
+
 if failures:
     print(f"!!! {len(failures)} 个边界用例失败 !!!")
     for f in failures:
