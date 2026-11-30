@@ -6,16 +6,7 @@
 """
 import faulthandler
 import json
-import sys
-from pathlib import Path
-
-# 诊断兜底：5 分钟未完成则把全线程堆栈写入文件（不退出）
-STACK_FILE = Path(__file__).resolve().parent / "worker_stack.txt"
-STACK_FILE.parent.mkdir(parents=True, exist_ok=True)
-faulthandler.dump_traceback_later(300, file=open(STACK_FILE, "w", encoding="utf-8"))
-
-import faulthandler
-import json
+import multiprocessing
 import sys
 from pathlib import Path
 
@@ -23,6 +14,41 @@ from pathlib import Path
 STACK_FILE = Path(__file__).resolve().parent.parent / ".cache" / "worker_stack.txt"
 STACK_FILE.parent.mkdir(parents=True, exist_ok=True)
 faulthandler.dump_traceback_later(300, file=open(STACK_FILE, "w", encoding="utf-8"))
+
+
+def _silence_multiprocessing() -> None:
+    """无控制台打包模式下，babeldoc 内部 multiprocessing 子进程会弹黑窗。
+
+    multiprocessing.popen_spawn_win32 调用 `_winapi.CreateProcess` 时
+    creationflags 硬编码为 0；这里包装该调用，注入 CREATE_NO_WINDOW。
+    """
+    if sys.platform != "win32":
+        return
+    import subprocess
+
+    import multiprocessing.popen_spawn_win32 as spawn_mod
+
+    if getattr(spawn_mod, "_paper_translator_patched", False):
+        return
+    real_winapi = spawn_mod._winapi
+    orig_create = real_winapi.CreateProcess
+
+    def quiet_create_process(app_name, cmd_line, proc_attrs, thread_attrs, inherit, flags, env, cwd, startup_info):
+        return orig_create(
+            app_name, cmd_line, proc_attrs, thread_attrs, inherit,
+            flags | subprocess.CREATE_NO_WINDOW, env, cwd, startup_info,
+        )
+
+    class _WinapiProxy:
+        """只覆盖 CreateProcess，其余属性透传——作用域限于 multiprocessing spawn。"""
+        CreateProcess = staticmethod(quiet_create_process)
+
+        def __getattr__(self, name):
+            return getattr(real_winapi, name)
+
+    spawn_mod._winapi = _WinapiProxy()
+    spawn_mod._paper_translator_patched = True
+
 
 STAGE_ZH = {
     "Parse PDF": "解析 PDF",
@@ -105,6 +131,7 @@ def run(payload: dict) -> None:
     )
 
     patch_babeldoc_save()
+    _silence_multiprocessing()
 
     # 注入进度回调（同步路径默认不传回调）
     last_overall = {"v": -1.0}

@@ -32,6 +32,9 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 IS_WINDOWS = os.name == "nt"
 TECTONIC = resolve_tectonic()
 
+# 无控制台打包模式下，子进程默认会弹黑窗；统一静默启动
+NO_WINDOW = subprocess.CREATE_NO_WINDOW if IS_WINDOWS else 0
+
 CTEX_LINE = (
     "\\usepackage[UTF8, fontset=windows]{ctex}"
     if IS_WINDOWS
@@ -310,6 +313,7 @@ def _bootstrap_format(tid: str) -> Path | None:
         capture_output=True,
         text=True,
         timeout=900,
+        creationflags=NO_WINDOW,
     )
     shutil.rmtree(tmp, ignore_errors=True)
     return _find_format_file()
@@ -372,6 +376,7 @@ def compile_pdf(tid: str, main_tex: Path, out_dir: Path) -> Path:
                 encoding="utf-8",
                 errors="replace",
                 timeout=900,
+                creationflags=NO_WINDOW,
             )
             pdf = out_dir / (main_tex.stem + ".pdf")
             if pdf.exists():

@@ -71,6 +71,8 @@ def _translate_pdf_sync(
         errors="replace",
         env=env,
         cwd=str(BUNDLE_DIR if FROZEN else ROOT),
+        # 无控制台模式下避免弹出黑窗
+        creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
     )
 
     watchdog = threading.Timer(WORKER_TIMEOUT, proc.kill)

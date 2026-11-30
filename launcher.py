@@ -64,7 +64,9 @@ def _serve(port: int) -> None:
 
     from app.routes import app as fastapi_app  # noqa: E402
 
-    uvicorn.run(fastapi_app, host="127.0.0.1", port=port, log_level="warning")
+    # log_config=None：跳过 uvicorn 的日志系统初始化（它会探测 stdout.isatty()），
+    # 无控制台环境下更稳；日志已由 launcher 重定向到文件，异常由 Python 自身打印。
+    uvicorn.run(fastapi_app, host="127.0.0.1", port=port, log_config=None)
 
 
 def _tray(port: int) -> None:
@@ -97,18 +99,41 @@ def _tray(port: int) -> None:
     pystray.Icon("PaperTranslator", img, "Paper Translator 论文翻译", menu).run()
 
 
+def _redirect_streams(log_path: Path) -> None:
+    """无控制台打包模式下 sys.stdout/stderr 为 None：
+    uvicorn 日志初始化会调用 stdout.isatty() 直接崩溃。重定向到日志文件，
+    既消除崩溃，也让后续错误有迹可查。
+    """
+    log = open(log_path, "a", encoding="utf-8", buffering=1)
+
+    def _is_broken(stream) -> bool:
+        if stream is None:
+            return True
+        try:
+            return stream.fileno() == -1
+        except (OSError, AttributeError, ValueError):
+            return True
+
+    if _is_broken(sys.stdout):
+        sys.stdout = log
+    if _is_broken(sys.stderr):
+        sys.stderr = log
+
+
 def main() -> None:
     multiprocessing.freeze_support()
 
-    # 打包模式工作进程自路由
+    # 打包模式工作进程自路由（worker 由父进程提供 stdout 管道，无需重定向）
     if "--babeldoc-worker" in sys.argv:
         payload = sys.argv[sys.argv.index("--babeldoc-worker") + 1]
         _run_worker(payload)
         return
 
     # 数据目录必须先于 app 模块导入设定（config 在 import 时读取）
-    os.environ["PAPER_DATA_DIR"] = str(_data_dir())
+    data_dir = _data_dir()
+    os.environ["PAPER_DATA_DIR"] = str(data_dir)
     os.environ.setdefault("HF_ENDPOINT", "https://hf-mirror.com")
+    _redirect_streams(data_dir / "launcher.log")
 
     port = _find_free_port(int(os.environ.get("PAPER_PORT", "8900")))
     (Path(os.environ["PAPER_DATA_DIR"]) / "port.txt").write_text(str(port), encoding="utf-8")
